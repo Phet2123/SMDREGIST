@@ -55,7 +55,7 @@
         return res.text().then(function (text) {
           let r;
           try { r = JSON.parse(text); } catch (e) { throw new Error('HTTP ' + res.status); }
-          if (!r.ok && r.message.indexOf('ข้อผิดพลาดจากสคริปต์') === 0) throw new Error(r.message);
+          if (!r.ok && /^(ข้อผิดพลาดจากสคริปต์|บันทึกไม่สำเร็จ)/.test(r.message)) throw new Error(r.message);
           return r;
         });
       })
