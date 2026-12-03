@@ -46,6 +46,26 @@
     const n = document.createElement('div'); n.id = 'num'; n.textContent = r.number; done.appendChild(n);
     const tip = document.createElement('div'); tip.textContent = 'กรุณาแคปหน้าจอเก็บไว้'; done.appendChild(tip);
   }
+  const MAX_TRIES = 8;
+  // ส่งข้อมูล ถ้าคิวเต็มจะรอแบบสุ่มเวลาแล้วส่งใหม่เอง (ส่งซ้ำได้ เพราะรหัสและชื่อเดิมจะได้เลขเดิม)
+  function send(data, onWait, n) {
+    n = n || 1;
+    return fetch(SCRIPT_URL, { method: 'POST', body: JSON.stringify(data) })
+      .then(function (res) {
+        return res.text().then(function (text) {
+          let r;
+          try { r = JSON.parse(text); } catch (e) { throw new Error('HTTP ' + res.status); }
+          if (!r.ok && r.message.indexOf('ข้อผิดพลาดจากสคริปต์') === 0) throw new Error(r.message);
+          return r;
+        });
+      })
+      .catch(function (e) {
+        if (n >= MAX_TRIES) throw e;
+        if (onWait) onWait(n + 1);
+        return new Promise(function (ok) { setTimeout(ok, 1000 * n + Math.random() * 4000); })
+          .then(function () { return send(data, onWait, n + 1); });
+      });
+  }
   f.addEventListener('submit', function (e) {
     e.preventDefault();
     btn.disabled = true;
@@ -57,17 +77,9 @@
       data.lng = p.coords.longitude;
       data.accuracy = p.coords.accuracy;
       msg.textContent = 'กำลังบันทึก...';
-      fetch(SCRIPT_URL, { method: 'POST', body: JSON.stringify(data) })
-        .then(function (res) {
-          return res.text().then(function (text) {
-            try { return JSON.parse(text); } catch (e) {
-              const title = (text.match(/<title>([^<]*)/) || [])[1] || text.replace(/<[^>]*>/g, ' ').slice(0, 150);
-              throw new Error('HTTP ' + res.status + ' ' + title);
-            }
-          });
-        })
+      send(data, function (n) { msg.textContent = 'คนใช้งานเยอะ กำลังรอคิว... (ครั้งที่ ' + n + ') อย่าปิดหน้านี้'; })
         .then(show)
-        .catch(function (e) { fail('บันทึกไม่สำเร็จ [' + e.message + ']'); });
+        .catch(function (e) { fail('บันทึกไม่สำเร็จ กรุณากดลงทะเบียนอีกครั้ง [' + e.message + ']'); });
     }, function (err) {
       fail(err.code === 1 ? 'กรุณาอนุญาตให้ใช้ตำแหน่ง (ถ้าเปิดจาก LINE ให้เปิดด้วย Chrome หรือ Safari)' : 'หาตำแหน่งไม่ได้ กรุณาเปิด GPS แล้วลองใหม่');
     }, { enableHighAccuracy: true, timeout: 20000, maximumAge: 0 });
