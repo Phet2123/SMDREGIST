@@ -30,6 +30,7 @@
     <label>ชื่อเล่น<input name="nick" required maxlength="60"></label>
     <label>สาขา<select name="branch" required><option value="">-- เลือกสาขา --</option><option>บางพลี</option><option>ศรีราชา</option><option>สาขา 6 ไร่</option><option>สำนักงานใหญ่</option></select></label>
     <label>แผนก<input name="dept" required maxlength="60"></label>
+    <label>การทดลองงาน<select name="probation" required><option value="">-- เลือก --</option><option value="ผ่าน">ผ่านทดลองงานแล้ว</option><option value="ไม่ผ่าน">ยังไม่ผ่านทดลองงาน</option></select></label>
     <button id="btn">ลงทะเบียน</button>
     <div id="msg" role="status"></div>
   </form>
@@ -44,6 +45,10 @@
     if (!r.ok) return fail(r.message);
     f.style.display = 'none';
     done.style.display = 'block';
+    if (!r.number) {
+      done.textContent = '✅ ลงทะเบียนเข้าร่วมงานแล้ว คุณ' + r.nick + ' (สิทธิ์จับรางวัลเฉพาะพนักงานที่ผ่านทดลองงาน)';
+      return;
+    }
     done.textContent = '✅ ลงทะเบียนแล้ว คุณ' + r.nick + ' หมายเลขของคุณคือ';
     const n = document.createElement('div'); n.id = 'num'; n.textContent = r.number; done.appendChild(n);
     const tip = document.createElement('div'); tip.textContent = 'กรุณาแคปหน้าจอเก็บไว้'; done.appendChild(tip);
