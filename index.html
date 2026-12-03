@@ -9,7 +9,8 @@
   main{max-width:420px;margin:0 auto;background:#fff;border-radius:16px;padding:24px}
   h1{font-size:1.4rem;margin:0 0 4px}
   label{display:block;margin-top:14px;font-weight:600}
-  input{width:100%;box-sizing:border-box;padding:12px;margin-top:6px;font-size:16px;border:1px solid #bbb;border-radius:8px}
+  select{background:#fff}
+  input,select{width:100%;box-sizing:border-box;padding:12px;margin-top:6px;font-size:16px;border:1px solid #bbb;border-radius:8px}
   button{width:100%;margin-top:20px;padding:14px;font-size:1.05rem;font-weight:700;border:0;border-radius:8px;background:#fca311;cursor:pointer}
   button:disabled{opacity:.5}
   #msg{margin-top:14px;text-align:center;font-weight:600;color:#b00020}
@@ -27,6 +28,7 @@
     <label>ชื่อ<input name="first" required maxlength="60"></label>
     <label>นามสกุล<input name="last" required maxlength="60"></label>
     <label>ชื่อเล่น<input name="nick" required maxlength="60"></label>
+    <label>สาขา<select name="branch" required><option value="">-- เลือกสาขา --</option><option>บางพลี</option><option>ศรีราชา</option><option>สาขา 6 ไร่</option><option>สำนักงานใหญ่</option></select></label>
     <label>แผนก<input name="dept" required maxlength="60"></label>
     <button id="btn">ลงทะเบียน</button>
     <div id="msg" role="status"></div>
