@@ -54,10 +54,13 @@
     const tip = document.createElement('div'); tip.textContent = 'กรุณาแคปหน้าจอเก็บไว้'; done.appendChild(tip);
   }
   const MAX_TRIES = 8;
+  const TIMEOUT_MS = 45000;
   // ส่งข้อมูล ถ้าคิวเต็มจะรอแบบสุ่มเวลาแล้วส่งใหม่เอง (ส่งซ้ำได้ เพราะรหัสและชื่อเดิมจะได้เลขเดิม)
   function send(data, onWait, n) {
     n = n || 1;
-    return fetch(SCRIPT_URL, { method: 'POST', body: JSON.stringify(data) })
+    const stop = new AbortController();
+    const timer = setTimeout(function () { stop.abort(); }, TIMEOUT_MS);
+    return fetch(SCRIPT_URL, { method: 'POST', body: JSON.stringify(data), signal: stop.signal })
       .then(function (res) {
         return res.text().then(function (text) {
           let r;
@@ -66,6 +69,7 @@
           return r;
         });
       })
+      .finally(function () { clearTimeout(timer); })
       .catch(function (e) {
         if (n >= MAX_TRIES) throw e;
         if (onWait) onWait(n + 1);
