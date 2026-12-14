@@ -44,7 +44,7 @@
   const SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbwHpJu3x2DXQQc70fyn1ThG3HwRIVnLycsgQiDLJpocF1QgOdQhN-4kWpmWS2BF6Cny/exec';
   const f = document.getElementById('f'), btn = document.getElementById('btn'),
         msg = document.getElementById('msg'), done = document.getElementById('done');
-  const DEPTS = {"ศรีราชา": ["Assy Manual", "Assy Holder Nozzle", "Assy Tube", "Store Manual", "QC", "Store Part", "Store RM (F2)", "Logistics", "Support TSE", "Assy Packing", "Die-Cut", "Packing", "Cutting", "Alu&Glue", "Office", "Management", "Engineer"], "สำนักงานใหญ่": ["Mold", "Press", "Press (Welding)", "Press (Packing Spray)", "Auto Assy", "Operate", "Store RM (F4)", "Sub Assembly", "Assy Base", "QC Press", "QC Assembly", "QC Engineer", "Production Engineer", "QC Dryer", "QC Cooktop", "PCB", "Dryer", "Logistics F4", "Logistics Cooktop", "Support TSE", "Store Cooktop", "Cooktop", "Assy 24\"", "Management", "Office-ส่วนกลาง", "HR", "GA", "Safety", "IT Support", "Accounting", "Purchase"], "บางเสาธง (บางพลี)": ["Accounting", "Cutting", "Collate", "Graphic", "Folding", "Glue", "Safety", "Logistics", "Maintaenance", "Packing", "Planning", "Printing", "QC", "Sticker printing", "Stitching", "Store-FG", "Store-RM", "Office", "HR"]};
+  const DEPTS = {"ศรีราชา": ["Assy Manual", "Assy Holder Nozzle", "Assy Tube", "Store Manual", "QC", "Store Part", "Store RM (F2)", "Logistics", "Support TSE", "Assy Packing", "Die-Cut", "Packing", "Cutting", "Alu&Glue", "Office", "Management", "Production Engineer"], "สำนักงานใหญ่": ["Mold", "Press", "Press (Welding)", "Press (Packing Spray)", "Auto Assy", "Operate", "Store RM (F4)", "Sub Assembly", "Assy Base", "QC Press", "QC Assembly", "QC Engineer", "Production Engineer", "QC Dryer", "QC Cooktop", "PCB", "Dryer", "Logistics F4", "Logistics Cooktop", "Support TSE", "Store Cooktop", "Cooktop", "Assy 24\"", "Management", "Office-ส่วนกลาง", "HR", "GA", "Safety", "IT Support", "Accounting", "Purchase"], "บางเสาธง (บางพลี)": ["Accounting", "Cutting", "Collate", "Graphic", "Folding", "Glue", "Safety", "Logistics", "Maintaenance", "Packing", "Planning", "Printing", "QC", "Sticker printing", "Stitching", "Store-FG", "Store-RM", "Office", "HR"]};
   const OTHER = 'อื่นๆ (พิมพ์เอง)';
   const branchSel = f.elements.branch, deptSel = document.getElementById('deptSel'), deptIn = document.getElementById('deptIn');
   function syncDept() {
@@ -75,6 +75,7 @@
     'ซับคอนแทรค': { name: 'เหลือง', bg: '#fdd835', fg: '#000' },
     'หารชาง': { name: 'น้ำเงิน', bg: '#1a3a9c', fg: '#fff' }
   };
+  function tableText(t) { return /^VIP \d/.test(t) ? t : t === 'VIP' ? 'โต๊ะ VIP' : 'โต๊ะที่ ' + t; }
   function show(r) {
     if (!r.ok) return fail(r.message);
     const c = COLORS[r.branch];
@@ -84,7 +85,7 @@
     done.style.color = c.fg;
     done.textContent = '';
     [['', '✅ ลงทะเบียนแล้ว'], ['', 'หมายเลขของคุณ'], ['num', r.number], ['who', r.name + ' (' + r.nick + ')'],
-     ['', r.branch], ['tbl', r.table ? 'โต๊ะที่ ' + r.table : 'ไม่พบชื่อในผังโต๊ะ กรุณาติดต่อโต๊ะลงทะเบียน'], ['band', 'ริสแบนด์สี' + c.name], ['', 'กรุณาแคปหน้าจอเก็บไว้']].forEach(function (x) {
+     ['', r.branch], ['tbl', r.table ? tableText(r.table) : 'ไม่พบชื่อในผังโต๊ะ กรุณาติดต่อโต๊ะลงทะเบียน'], ['band', 'ริสแบนด์สี' + c.name], ['', 'กรุณาแคปหน้าจอเก็บไว้']].forEach(function (x) {
       const el = document.createElement('div'); el.id = x[0]; el.textContent = x[1]; done.appendChild(el);
     });
   }
