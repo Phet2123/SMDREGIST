@@ -75,8 +75,7 @@
     'ซับคอนแทรค': { name: 'เหลือง', bg: '#fdd835', fg: '#000' },
     'หารชาง': { name: 'น้ำเงิน', bg: '#1a3a9c', fg: '#fff' }
   };
-  const KEY = 'smd_registered';
-  function show(r, again) {
+  function show(r) {
     if (!r.ok) return fail(r.message);
     const c = COLORS[r.branch];
     f.style.display = 'none';
@@ -84,7 +83,7 @@
     done.style.background = c.bg;
     done.style.color = c.fg;
     done.textContent = '';
-    [['', again ? '✅ เครื่องนี้ลงทะเบียนแล้ว' : '✅ ลงทะเบียนแล้ว'], ['', 'หมายเลขของคุณ'], ['num', r.number], ['who', r.name + ' (' + r.nick + ')'],
+    [['', '✅ ลงทะเบียนแล้ว'], ['', 'หมายเลขของคุณ'], ['num', r.number], ['who', r.name + ' (' + r.nick + ')'],
      ['', r.branch], ['band', 'ริสแบนด์สี' + c.name], ['', 'กรุณาแคปหน้าจอเก็บไว้']].forEach(function (x) {
       const el = document.createElement('div'); el.id = x[0]; el.textContent = x[1]; done.appendChild(el);
     });
@@ -113,10 +112,6 @@
           .then(function () { return send(data, onWait, n + 1); });
       });
   }
-  try {
-    const saved = JSON.parse(localStorage.getItem(KEY) || 'null');
-    if (saved && saved.ok && COLORS[saved.branch]) show(saved, true);
-  } catch (e) {}
   f.addEventListener('submit', function (e) {
     e.preventDefault();
     if (!deptIn.value.trim()) { msg.textContent = 'กรุณาเลือกหรือกรอกแผนก'; return; }
@@ -130,10 +125,7 @@
       data.accuracy = p.coords.accuracy;
       msg.textContent = 'กำลังบันทึก...';
       send(data, function (n) { msg.textContent = 'คนใช้งานเยอะ กำลังรอคิว... (ครั้งที่ ' + n + ') อย่าปิดหน้านี้'; })
-        .then(function (r) {
-          if (r.ok) { try { localStorage.setItem(KEY, JSON.stringify(r)); } catch (e) {} }
-          show(r);
-        })
+        .then(show)
         .catch(function (e) { fail('บันทึกไม่สำเร็จ กรุณากดลงทะเบียนอีกครั้ง [' + e.message + ']'); });
     }, function (err) {
       fail(err.code === 1 ? 'กรุณาอนุญาตให้ใช้ตำแหน่ง (ถ้าเปิดจาก LINE ให้เปิดด้วย Chrome หรือ Safari)' : 'หาตำแหน่งไม่ได้ กรุณาเปิด GPS แล้วลองใหม่');
