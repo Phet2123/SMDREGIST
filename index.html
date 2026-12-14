@@ -47,8 +47,13 @@
   const DEPTS = {"ศรีราชา": ["Alu&Glue", "Assy Holder Nozzle", "Assy Manual", "Assy Packing", "Assy Tube", "Cutting", "Die-Cut", "Logistics", "Management", "Office", "Packing", "Production Engineer", "QC", "Store Manual", "Store Part", "Store RM (F2)", "Support TSE"], "สำนักงานใหญ่": ["Accounting", "Assy 24\"", "Assy Base", "Auto Assy", "Cooktop", "Dryer", "GA", "HR", "IT Support", "Logistics Cooktop", "Logistics F4", "Management", "Mold", "Office-ส่วนกลาง", "Operate", "PCB", "Press", "Press (Packing Spray)", "Press (Welding)", "Production Engineer", "Purchase", "QC Assembly", "QC Cooktop", "QC Dryer", "QC Engineer", "QC Press", "Safety", "Store Cooktop", "Store RM (F4)", "Sub Assembly", "Support TSE"], "บางเสาธง (บางพลี)": ["Accounting", "Collate", "Cutting", "Folding", "Glue", "Graphic", "HR", "Logistics", "Maintaenance", "Office", "Packing", "Planning", "Printing", "QC", "Safety", "Sticker printing", "Stitching", "Store-FG", "Store-RM"], "หารชาง": ["Management", "Production", "QC", "Store"]};
   const OTHER = 'อื่นๆ (พิมพ์เอง)';
   const branchSel = f.elements.branch, deptSel = document.getElementById('deptSel'), deptIn = document.getElementById('deptIn');
+  const NO_DEPT = 'ซับคอนแทรค'; // สาขานี้ไม่มีแผนก
   function syncDept() {
     const list = DEPTS[branchSel.value];
+    const none = branchSel.value === NO_DEPT;
+    deptIn.parentNode.style.display = none ? 'none' : '';
+    if (none) { deptSel.style.display = 'none'; deptIn.style.display = 'none'; deptIn.required = false; deptIn.value = '-'; return; }
+    if (deptIn.value === '-') deptIn.value = '';
     if (!list) { deptSel.style.display = 'none'; deptIn.style.display = ''; deptIn.required = true; return; }
     deptSel.style.display = '';
     if (deptSel.value === OTHER) { deptIn.style.display = ''; deptIn.required = true; if (deptIn.dataset.auto) { deptIn.value = ''; delete deptIn.dataset.auto; } }
