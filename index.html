@@ -21,6 +21,12 @@
   #who{font-weight:700}
   #tbl{font-size:1.5rem;font-weight:800;margin:10px 0;padding:8px;border-radius:10px;background:rgba(255,255,255,.35)}
   #band{font-size:1.6rem;font-weight:800;margin:10px 0}
+  #pop{display:none;position:fixed;inset:0;background:rgba(0,0,0,.6);z-index:10;align-items:center;justify-content:center;padding:20px}
+  #pop.on{display:flex}
+  #popbox{background:#fff;border-radius:16px;max-width:340px;width:100%;padding:24px;text-align:center;box-shadow:0 10px 40px rgba(0,0,0,.4)}
+  #popbox .ic{font-size:2.6rem}
+  #popbox .tx{font-size:1.1rem;font-weight:600;margin:10px 0 4px;line-height:1.5}
+  #popbox button{margin-top:16px}
 </style>
 </head>
 <body>
@@ -40,6 +46,7 @@
   </form>
   <div id="done"></div>
 </main>
+<div id="pop" role="alertdialog" aria-modal="true" aria-live="assertive"><div id="popbox"><div class="ic">⚠️</div><div class="tx" id="poptx"></div><button type="button" id="popok">ตกลง</button></div></div>
 <script>
   const SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbwHpJu3x2DXQQc70fyn1ThG3HwRIVnLycsgQiDLJpocF1QgOdQhN-4kWpmWS2BF6Cny/exec';
   const f = document.getElementById('f'), btn = document.getElementById('btn'),
@@ -72,7 +79,16 @@
   });
   deptSel.addEventListener('change', syncDept);
   syncDept();
-  function fail(text) { msg.textContent = text; btn.disabled = false; }
+  const pop = document.getElementById('pop');
+  function fail(text) {
+    msg.textContent = '';
+    btn.disabled = false;
+    document.getElementById('poptx').textContent = text;
+    pop.classList.add('on');
+    document.getElementById('popok').focus();
+  }
+  document.getElementById('popok').addEventListener('click', function () { pop.classList.remove('on'); });
+  pop.addEventListener('click', function (e) { if (e.target === pop) pop.classList.remove('on'); });
   const COLORS = {
     'บางเสาธง (บางพลี)': { name: 'ชมพู', bg: '#f06292', fg: '#000' },
     'ศรีราชา': { name: 'เขียว', bg: '#2e7d32', fg: '#fff' },
@@ -120,7 +136,7 @@
   }
   f.addEventListener('submit', function (e) {
     e.preventDefault();
-    if (!deptIn.value.trim()) { msg.textContent = 'กรุณาเลือกหรือกรอกแผนก'; return; }
+    if (!deptIn.value.trim()) { fail('กรุณาเลือกหรือกรอกแผนก'); return; }
     btn.disabled = true;
     msg.textContent = 'กำลังหาตำแหน่ง...';
     const data = Object.fromEntries(new FormData(f));
