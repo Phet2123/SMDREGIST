@@ -11,6 +11,7 @@
   h1{text-align:center;font-size:1.4rem;margin:0 0 4px}
   label{display:block;margin-top:14px;font-weight:600}
   select{background:#fff}
+  #deptSel+input{margin-top:8px}
   input,select{width:100%;box-sizing:border-box;padding:12px;margin-top:6px;font-size:16px;border:1px solid #bbb;border-radius:8px}
   button{width:100%;margin-top:20px;padding:14px;font-size:1.05rem;font-weight:700;border:0;border-radius:8px;background:#fca311;cursor:pointer}
   button:disabled{opacity:.5}
@@ -32,7 +33,7 @@
     <label>นามสกุล<input name="last" required maxlength="60"></label>
     <label>ชื่อเล่น<input name="nick" required maxlength="60"></label>
     <label>สาขา<select name="branch" required><option value="">-- เลือกสาขา --</option><option>บางเสาธง (บางพลี)</option><option>ศรีราชา</option><option>ศรีราชา (โรง B)</option><option>สำนักงานใหญ่</option><option>ซับคอนแทรค</option><option>หารชาง</option></select></label>
-    <label>แผนก<input name="dept" required maxlength="60"></label>
+    <label>แผนก<select id="deptSel"></select><input name="dept" id="deptIn" required maxlength="60" placeholder="พิมพ์ชื่อแผนก"></label>
     <button id="btn">ลงทะเบียน</button>
     <div id="msg" role="status"></div>
   </form>
@@ -42,6 +43,29 @@
   const SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbwHpJu3x2DXQQc70fyn1ThG3HwRIVnLycsgQiDLJpocF1QgOdQhN-4kWpmWS2BF6Cny/exec';
   const f = document.getElementById('f'), btn = document.getElementById('btn'),
         msg = document.getElementById('msg'), done = document.getElementById('done');
+  const DEPTS = {"ศรีราชา": ["Assy Manaual", "Assy Nozzle", "Assy Tube", "QC", "Store Manual", "Management"], "ศรีราชา (โรง B)": ["Store Part", "Logistics", "Store RM", "Assy Packing", "Cutting Alu&Glue", "Die-Cut", "Packing", "QC", "Support TSE", "Office"], "สำนักงานใหญ่": ["HR", "QC OQC", "Cooktop", "ACCOUNTING", "Operate", "Dryer", "Offic-ส่วนกลาง", "Press", "Sub Assembly", "QC IQC", "Auto Assy", "Mold", "Purchase", "MAINTENANCE", "General Affiars", "QC ASSEMBLY", "Logistics Cooktop", "Safety", "QC-Engineer", "Production Engineer", "STORE-Part", "Support TSE", "IT SUPPORT", "Assy Base", "Assy-Adiabatic Rear", "Packing Spray", "Press Welding"], "บางเสาธง (บางพลี)": ["Accounting", "Cutting", "Collate", "Graphic", "Folding", "Glue", "Safety", "Logistics", "Maintaenance", "Packing", "Planning", "Printing", "QC", "Sticker printing", "Stitching", "Store-FG", "Store-RM", "Office", "HR"]};
+  const OTHER = 'อื่นๆ (พิมพ์เอง)';
+  const branchSel = f.elements.branch, deptSel = document.getElementById('deptSel'), deptIn = document.getElementById('deptIn');
+  function syncDept() {
+    const list = DEPTS[branchSel.value];
+    if (!list) { deptSel.style.display = 'none'; deptIn.style.display = ''; deptIn.required = true; return; }
+    deptSel.style.display = '';
+    if (deptSel.value === OTHER) { deptIn.style.display = ''; deptIn.required = true; if (deptIn.dataset.auto) { deptIn.value = ''; delete deptIn.dataset.auto; } }
+    else { deptIn.style.display = 'none'; deptIn.required = false; deptIn.value = deptSel.value; deptIn.dataset.auto = 1; }
+  }
+  branchSel.addEventListener('change', function () {
+    const list = DEPTS[branchSel.value];
+    deptSel.textContent = '';
+    deptIn.value = ''; delete deptIn.dataset.auto;
+    if (list) {
+      ['-- เลือกแผนก --'].concat(list, [OTHER]).forEach(function (t, i) {
+        const o = document.createElement('option'); o.textContent = t; o.value = i ? t : ''; deptSel.appendChild(o);
+      });
+    }
+    syncDept();
+  });
+  deptSel.addEventListener('change', syncDept);
+  syncDept();
   function fail(text) { msg.textContent = text; btn.disabled = false; }
   const COLORS = {
     'บางเสาธง (บางพลี)': { name: 'ชมพู', bg: '#f06292', fg: '#000' },
@@ -90,6 +114,7 @@
   }
   f.addEventListener('submit', function (e) {
     e.preventDefault();
+    if (!deptIn.value.trim()) { msg.textContent = 'กรุณาเลือกหรือกรอกแผนก'; return; }
     btn.disabled = true;
     msg.textContent = 'กำลังหาตำแหน่ง...';
     const data = Object.fromEntries(new FormData(f));
