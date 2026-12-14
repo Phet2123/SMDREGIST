@@ -134,6 +134,16 @@
           .then(function () { return send(data, onWait, n + 1); });
       });
   }
+  // หาตำแหน่ง: ลอง GPS แม่นยำก่อน ถ้าไม่ได้ลองอีกรอบแบบประมาณ (Wi-Fi/เสาสัญญาณ) แล้วค่อยแจ้งเตือน
+  function locate(ok, bad) {
+    const g = navigator.geolocation;
+    g.getCurrentPosition(ok, function (e1) {
+      if (e1 && e1.code === 1) return bad(e1);
+      msg.textContent = 'กำลังลองหาตำแหน่งอีกครั้ง...';
+      g.getCurrentPosition(ok, function (e2) { bad(e2 && e2.code === 1 ? e2 : e1); },
+        { enableHighAccuracy: false, timeout: 15000, maximumAge: 120000 });
+    }, { enableHighAccuracy: true, timeout: 12000, maximumAge: 0 });
+  }
   f.addEventListener('submit', function (e) {
     e.preventDefault();
     if (!deptIn.value.trim()) { fail('กรุณาเลือกหรือกรอกแผนก'); return; }
@@ -141,7 +151,7 @@
     msg.textContent = 'กำลังหาตำแหน่ง...';
     const data = Object.fromEntries(new FormData(f));
     if (!navigator.geolocation) return fail('เบราว์เซอร์นี้ใช้ตำแหน่งไม่ได้ กรุณาเปิดด้วย Chrome หรือ Safari');
-    navigator.geolocation.getCurrentPosition(function (p) {
+    locate(function (p) {
       data.lat = p.coords.latitude;
       data.lng = p.coords.longitude;
       data.accuracy = p.coords.accuracy;
@@ -150,8 +160,12 @@
         .then(show)
         .catch(function (e) { fail('บันทึกไม่สำเร็จ กรุณากดลงทะเบียนอีกครั้ง [' + e.message + ']'); });
     }, function (err) {
-      fail(err.code === 1 ? 'กรุณาอนุญาตให้ใช้ตำแหน่ง (ถ้าเปิดจาก LINE ให้เปิดด้วย Chrome หรือ Safari)' : 'หาตำแหน่งไม่ได้ กรุณาเปิด GPS แล้วลองใหม่');
-    }, { enableHighAccuracy: true, timeout: 20000, maximumAge: 0 });
+      if (err && err.code === 1) {
+        fail('ยังไม่ได้อนุญาตให้ใช้ตำแหน่ง กรุณาเปิดการเข้าถึงตำแหน่ง (Location) ของเบราว์เซอร์ให้เว็บนี้ แล้วกดลงทะเบียนอีกครั้ง ถ้าเปิดจาก LINE ให้เปิดด้วย Chrome หรือ Safari');
+      } else {
+        fail('จับตำแหน่ง GPS ไม่ได้ กรุณาเปิด GPS (Location) ในมือถือ ออกไปที่โล่งหรือใกล้หน้าต่าง แล้วกดลงทะเบียนอีกครั้ง');
+      }
+    });
   });
 </script>
 </body>
