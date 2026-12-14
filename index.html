@@ -19,6 +19,7 @@
   #done{display:none;text-align:center;font-size:1.2rem;padding:24px 16px;margin-top:16px;border-radius:14px;-webkit-print-color-adjust:exact}
   #num{font-size:5rem;font-weight:800;line-height:1.2}
   #who{font-weight:700}
+  #tbl{font-size:1.5rem;font-weight:800;margin:10px 0;padding:8px;border-radius:10px;background:rgba(255,255,255,.35)}
   #band{font-size:1.6rem;font-weight:800;margin:10px 0}
 </style>
 </head>
@@ -84,7 +85,7 @@
     done.style.color = c.fg;
     done.textContent = '';
     [['', '✅ ลงทะเบียนแล้ว'], ['', 'หมายเลขของคุณ'], ['num', r.number], ['who', r.name + ' (' + r.nick + ')'],
-     ['', r.branch], ['band', 'ริสแบนด์สี' + c.name], ['', 'กรุณาแคปหน้าจอเก็บไว้']].forEach(function (x) {
+     ['', r.branch], ['tbl', r.table ? 'โต๊ะที่ ' + r.table : 'ไม่พบชื่อในผังโต๊ะ กรุณาติดต่อโต๊ะลงทะเบียน'], ['band', 'ริสแบนด์สี' + c.name], ['', 'กรุณาแคปหน้าจอเก็บไว้']].forEach(function (x) {
       const el = document.createElement('div'); el.id = x[0]; el.textContent = x[1]; done.appendChild(el);
     });
   }
