@@ -106,7 +106,7 @@
     done.style.color = c.fg;
     done.textContent = '';
     [['', '✅ ลงทะเบียนแล้ว'], ['', 'หมายเลขของคุณ'], ['num', r.number], ['who', r.name + ' (' + r.nick + ')'],
-     ['', r.branch], ['tbl', r.table ? tableText(r.table) : 'ไม่พบชื่อในผังโต๊ะ กรุณาติดต่อโต๊ะลงทะเบียน'], ['band', 'ริสแบนด์สี' + c.name], ['', 'แคปหน้าจอนี้ไว้ แล้วนำไปรับริสแบนด์และแก้วที่โต๊ะลงทะเบียน (รับได้คนละ 1 ชุด)']].forEach(function (x) {
+     ['', r.branch], ['tbl', r.table ? tableText(r.table) : 'ไม่พบชื่อในผังโต๊ะ กรุณาติดต่อโต๊ะลงทะเบียน'], ['band', 'ริสแบนด์สี' + c.name], ['', 'แคปหน้าจอนี้ไว้ แล้วนำไปรับริสแบนด์และของชำร่วยที่โต๊ะลงทะเบียน (รับได้คนละ 1 ชุด)']].forEach(function (x) {
       const el = document.createElement('div'); el.id = x[0]; el.textContent = x[1]; done.appendChild(el);
     });
   }
