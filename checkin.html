@@ -30,6 +30,23 @@
   .row b{min-width:42px}.row span.s{margin-left:auto;font-size:13px;white-space:nowrap}.row.got span.s{color:#1b7f3b;font-weight:700}.row.no span.s{color:#b00020}
   .dot{width:12px;height:12px;border-radius:50%;flex:none}
   .hint{font-size:.9rem;color:#555;text-align:center;margin-top:6px}
+
+  /* หน้าจอคอมพิวเตอร์: แบ่งสองฝั่ง ซ้าย = พิมพ์/ผลเช็คอิน ขวา = รายชื่อทั้งหมด */
+  @media (min-width: 900px) {
+    body{padding:24px}
+    main.desk{max-width:1240px;display:grid;grid-template-columns:minmax(380px,460px) 1fr;column-gap:32px;grid-auto-rows:min-content;align-content:start}
+    main.desk > *{grid-column:1}
+    main.desk > #rbox{grid-column:2;grid-row:1 / span 12;margin-top:0;position:sticky;top:24px;align-self:start}
+    main.desk #rlist{max-height:calc(100vh - 230px);overflow-y:auto}
+    main.desk .row{font-size:17px;padding:10px 8px}
+    main.desk .row:hover{background:#eef2ff}
+    main.desk #card .big{font-size:3.8rem}
+    main.desk #card{font-size:1.25rem;padding:12px;margin-top:10px}
+    main.desk #banner{font-size:1.45rem;padding:12px;margin-top:10px}
+    main.desk #num{font-size:22px;padding:14px}
+    main.desk #logo{width:56px}
+    main.desk .hint{margin-top:2px}
+  }
 </style>
 </head>
 <body>
@@ -39,7 +56,7 @@
   <form id="login"><input id="pw" type="password" placeholder="รหัสเจ้าหน้าที่" autocomplete="off"><button>เข้าสู่ระบบ</button></form>
   <form id="scan" style="display:none">
     <input id="num" inputmode="text" placeholder="หมายเลข (หรือพิมพ์ชื่อ)" autocomplete="off">
-    <div class="hint">พิมพ์หมายเลขจากภาพแคปหน้าจอ ถ้าลืมให้พิมพ์ชื่อหรือชื่อเล่นแล้วเลือก</div>
+    <div class="hint">พิมพ์หมายเลขจากภาพแคปหน้าจอ ถ้าลืมให้พิมพ์ชื่อหรือชื่อเล่นแล้วเลือก · กด Enter เพื่อเช็คอิน · กด Esc เพื่อล้างช่อง</div>
     <button id="go">ตรวจสอบ</button>
     <div id="stat"></div>
   </form>
@@ -80,7 +97,7 @@
     e.preventDefault(); password = $('pw').value; $('msg').textContent = 'กำลังตรวจสอบ...';
     call({ action: 'stats' }).then(function (r) {
       if (!r.ok) { $('msg').textContent = r.message; return; }
-      $('msg').textContent = ''; $('login').style.display = 'none'; $('scan').style.display = 'block'; $('rbox').style.display = 'block'; loadList(); stat(r.stats); $('num').focus();
+      $('msg').textContent = ''; $('login').style.display = 'none'; document.querySelector('main').classList.add('desk'); $('scan').style.display = 'block'; $('rbox').style.display = 'block'; loadList(); stat(r.stats); $('num').focus();
     });
   });
   function collect(number) {
@@ -125,6 +142,7 @@
       $('list').appendChild(btn);
     });
   }
+  $('num').addEventListener('keydown', function (e) { if (e.key === 'Escape') { $('num').value = ''; clearResult(); $('msg').textContent = ''; } });
   $('num').addEventListener('input', function () { if ($('num').value.trim()) { suggest(); } else { clearResult(); $('msg').textContent = ''; } });
   $('scan').addEventListener('submit', function (e) {
     e.preventDefault();
@@ -191,8 +209,20 @@
       ALL = r.list; stat(r.stats); drawList();
     });
   }
-  // เจ้าหน้าที่หลายคนใช้พร้อมกัน: รีเฟรชรายชื่อและยอดเองทุก 8 วินาที (และทันทีที่กลับมาเปิดหน้านี้)
-  setInterval(function () { if (!document.hidden && $('rbox').style.display === 'block') loadList(true); }, 8000);
+  // เจ้าหน้าที่หลายคนใช้พร้อมกัน: ถามยอดรวมทุก 4 วินาที (เบามาก) ถ้ายอดไม่ตรงกับในเครื่องค่อยโหลดรายชื่อใหม่ และโหลดเต็มทุก 40 วินาทีเป็นอย่างน้อย
+  let tick = 0, polling = false;
+  function poll() {
+    if (document.hidden || $('rbox').style.display !== 'block' || polling || loading) return;
+    polling = true; tick++;
+    call({ action: 'stats' }).then(function (r) {
+      polling = false;
+      if (!r.ok) return;
+      stat(r.stats);
+      const mine = ALL.filter(function (x) { return x[4]; }).length;
+      if (mine !== r.stats.checked || r.stats.total !== ALL.length || tick % 10 === 0) loadList(true);
+    });
+  }
+  setInterval(poll, 4000);
   document.addEventListener('visibilitychange', function () { if (!document.hidden && $('rbox').style.display === 'block') loadList(true); });
   Array.prototype.forEach.call(document.querySelectorAll('.tabs button'), function (b) {
     b.addEventListener('click', function () {
