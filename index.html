@@ -99,6 +99,7 @@
   function tableText(t) { return /^VIP \d/.test(t) ? t : t === 'VIP' ? 'โต๊ะ VIP' : 'โต๊ะที่ ' + t; }
   // จำเครื่องนี้ไว้: 1 เครื่อง 1 คน และเปิดใหม่ให้เห็นการ์ดที่ลงทะเบียนแล้วทันที
   function store(k, v) { try { if (v === undefined) return localStorage.getItem(k); localStorage.setItem(k, v); } catch (e) { return null; } }
+  if (/[?&]reset=1/.test(location.search)) { try { localStorage.removeItem('smd_reg'); localStorage.removeItem('smd_dev'); } catch (e) {} } // ลิงก์ล้างเครื่อง (เจ้าหน้าที่ใช้)
   let DEVICE = store('smd_dev');
   if (!DEVICE) { DEVICE = (window.crypto && crypto.randomUUID ? crypto.randomUUID() : String(Date.now()) + '-' + Math.random().toString(36).slice(2)); store('smd_dev', DEVICE); }
   function show(r, again) {
