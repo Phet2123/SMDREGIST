@@ -26,6 +26,7 @@
   #rbox{display:none;margin-top:14px}
   .tabs{display:flex;gap:8px}.tabs button{margin-top:0;font-size:15px;padding:10px;background:#e5e7eb}.tabs button.on{background:#14213d;color:#fff}
   .row{display:flex;gap:8px;align-items:center;padding:8px 6px;border-bottom:1px solid #eee;font-size:15px}
+  .row:active{background:#f3f4f6}
   .row b{min-width:42px}.row span.s{margin-left:auto;font-size:13px;white-space:nowrap}.row.got span.s{color:#1b7f3b;font-weight:700}.row.no span.s{color:#b00020}
   .dot{width:12px;height:12px;border-radius:50%;flex:none}
   .hint{font-size:.9rem;color:#555;text-align:center;margin-top:6px}
@@ -99,14 +100,42 @@
         const d = document.createElement('div'); d.className = x[0]; d.textContent = x[1]; card.appendChild(d);
       });
       if (!r.already) $('undo').style.display = 'block';
-      stat(r.stats); $('num').value = ''; $('num').focus(); if ($('rbox').style.display === 'block') loadList();
+      stat(r.stats); $('num').value = ''; $('num').focus();
+      const hit = ALL.find(function (x) { return x[0] === r.number; });
+      if (hit && !hit[4]) { hit[4] = r.time || new Date().toLocaleTimeString('th-TH', { hour: '2-digit', minute: '2-digit', hour12: false }).replace(':', ':'); hit[5] = Date.now(); drawList(); }
     });
   }
+  // ค้นหาทันทีขณะพิมพ์ (จากรายชื่อที่โหลดไว้ในเครื่อง ไม่ต้องรอเซิร์ฟเวอร์)
+  function matches(v) {
+    v = v.trim().toLowerCase();
+    if (!v || !ALL.length) return [];
+    let m;
+    if (/^[0-9]+$/.test(v)) { const k = v.replace(/^0+/, ''); m = ALL.filter(function (x) { return k && x[0].replace(/^0+/, '').indexOf(k) === 0; }); m.sort(function (a, b) { return (a[0].replace(/^0+/, '') === k ? 0 : 1) - (b[0].replace(/^0+/, '') === k ? 0 : 1); }); }
+    else { const k = v.replace(/\s+/g, ''); m = ALL.filter(function (x) { return (x[1] + x[2]).toLowerCase().replace(/\s+/g, '').indexOf(k) >= 0; }); m.sort(function (a, b) { return ((a[2] + a[1]).toLowerCase().indexOf(k) === 0 ? 0 : 1) - ((b[2] + b[1]).toLowerCase().indexOf(k) === 0 ? 0 : 1); }); }
+    return m;
+  }
+  function suggest() {
+    $('list').textContent = '';
+    const m = matches($('num').value);
+    $('msg').textContent = m.length > 8 ? 'พบ ' + m.length + ' คน พิมพ์เพิ่มเพื่อกรอง' : '';
+    m.slice(0, 8).forEach(function (p) {
+      const btn = document.createElement('button'); btn.type = 'button'; if (p[4]) btn.className = 'got';
+      btn.textContent = p[0] + ' · ' + p[1] + ' (' + p[2] + ') · ' + p[3] + (p[4] ? ' · รับแล้ว ' + p[4] : '');
+      btn.addEventListener('click', function () { collect(p[0]); });
+      $('list').appendChild(btn);
+    });
+  }
+  $('num').addEventListener('input', function () { if ($('num').value.trim()) { suggest(); } else { clearResult(); $('msg').textContent = ''; } });
   $('scan').addEventListener('submit', function (e) {
     e.preventDefault();
     const v = $('num').value.trim();
     if (!v) return;
+    const m = matches(v);
+    if (m.length === 1) return collect(m[0][0]);                       // เจอคนเดียว: เช็คอินเลย
+    if (m.length > 1 && /^[0-9]+$/.test(v)) { const ex = m.filter(function (x) { return parseInt(x[0], 10) === parseInt(v, 10); }); if (ex.length === 1) return collect(ex[0][0]); }
+    if (m.length > 1) { $('msg').textContent = 'เลือกคนที่ต้องการ'; suggest(); return; }
     if (/^[0-9]+$/.test(v)) return collect(v);
+    if (ALL.length) { $('msg').textContent = 'ไม่พบชื่อนี้'; return; }
     $('go').disabled = true; $('msg').textContent = 'กำลังค้นหา...'; clearResult();
     call({ action: 'find', query: v }).then(function (r) {
       $('go').disabled = false;
@@ -147,16 +176,24 @@
       const n = document.createElement('b'); n.textContent = x[0];
       const t = document.createElement('div'); t.textContent = x[1] + ' (' + x[2] + ')';
       const s = document.createElement('span'); s.className = 's'; s.textContent = x[4] ? '✅ รับแล้ว ' + x[4] + ' น.' : 'ยังไม่รับ';
+      d.style.cursor = 'pointer'; d.addEventListener('click', function () { window.scrollTo(0, 0); collect(x[0]); }); // แตะชื่อ = เช็คอินหมายเลขนั้น
       d.appendChild(dot); d.appendChild(n); d.appendChild(t); d.appendChild(s); box.appendChild(d);
     });
   }
-  function loadList() {
-    $('rcount').textContent = 'กำลังโหลด...';
+  let loading = false;
+  function loadList(silent) {
+    if (loading) return;
+    loading = true;
+    if (!silent) $('rcount').textContent = 'กำลังโหลด...';
     call({ action: 'list' }).then(function (r) {
-      if (!r.ok) { $('rcount').textContent = r.message; return; }
+      loading = false;
+      if (!r.ok) { if (!silent) $('rcount').textContent = r.message; return; }
       ALL = r.list; stat(r.stats); drawList();
     });
   }
+  // เจ้าหน้าที่หลายคนใช้พร้อมกัน: รีเฟรชรายชื่อและยอดเองทุก 8 วินาที (และทันทีที่กลับมาเปิดหน้านี้)
+  setInterval(function () { if (!document.hidden && $('rbox').style.display === 'block') loadList(true); }, 8000);
+  document.addEventListener('visibilitychange', function () { if (!document.hidden && $('rbox').style.display === 'block') loadList(true); });
   Array.prototype.forEach.call(document.querySelectorAll('.tabs button'), function (b) {
     b.addEventListener('click', function () {
       tab = b.getAttribute('data-t');
