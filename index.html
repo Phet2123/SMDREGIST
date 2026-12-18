@@ -97,15 +97,20 @@
     'หารชาง': { name: 'น้ำเงิน', bg: '#1a3a9c', fg: '#fff' }
   };
   function tableText(t) { return /^VIP \d/.test(t) ? t : t === 'VIP' ? 'โต๊ะ VIP' : 'โต๊ะที่ ' + t; }
-  function show(r) {
+  // จำเครื่องนี้ไว้: 1 เครื่อง 1 คน และเปิดใหม่ให้เห็นการ์ดที่ลงทะเบียนแล้วทันที
+  function store(k, v) { try { if (v === undefined) return localStorage.getItem(k); localStorage.setItem(k, v); } catch (e) { return null; } }
+  let DEVICE = store('smd_dev');
+  if (!DEVICE) { DEVICE = (window.crypto && crypto.randomUUID ? crypto.randomUUID() : String(Date.now()) + '-' + Math.random().toString(36).slice(2)); store('smd_dev', DEVICE); }
+  function show(r, again) {
     if (!r.ok) return fail(r.message);
+    if (!again) store('smd_reg', JSON.stringify(r));
     const c = COLORS[r.branch];
     f.style.display = 'none';
     done.style.display = 'block';
     done.style.background = c.bg;
     done.style.color = c.fg;
     done.textContent = '';
-    [['', '✅ ลงทะเบียนแล้ว'], ['', 'หมายเลขของคุณ'], ['num', r.number], ['who', r.name + ' (' + r.nick + ')'],
+    [['', again ? '✅ เครื่องนี้ลงทะเบียนแล้ว' : '✅ ลงทะเบียนแล้ว'], ['', 'หมายเลขของคุณ'], ['num', r.number], ['who', r.name + ' (' + r.nick + ')'],
      ['', r.branch], ['tbl', r.table ? tableText(r.table) : 'ไม่พบชื่อในผังโต๊ะ กรุณาติดต่อโต๊ะลงทะเบียน'], ['band', 'ริสแบนด์สี' + c.name], ['', 'แคปหน้าจอนี้ไว้ แล้วนำไปรับริสแบนด์และของชำร่วยที่โต๊ะลงทะเบียน (รับได้คนละ 1 ชุด)']].forEach(function (x) {
       const el = document.createElement('div'); el.id = x[0]; el.textContent = x[1]; done.appendChild(el);
     });
@@ -144,12 +149,18 @@
         { enableHighAccuracy: false, timeout: 15000, maximumAge: 120000 });
     }, { enableHighAccuracy: true, timeout: 12000, maximumAge: 0 });
   }
+  (function () { // เปิดใหม่: ถ้าเครื่องนี้ลงทะเบียนแล้ว แสดงการ์ดเดิมเลย
+    const old = store('smd_reg');
+    if (!old) return;
+    try { const r = JSON.parse(old); if (r && r.ok && COLORS[r.branch]) show(r, true); } catch (e) {}
+  })();
   f.addEventListener('submit', function (e) {
     e.preventDefault();
     if (!deptIn.value.trim()) { fail('กรุณาเลือกหรือกรอกแผนก'); return; }
     btn.disabled = true;
     msg.textContent = 'กำลังหาตำแหน่ง...';
     const data = Object.fromEntries(new FormData(f));
+    data.device = DEVICE;
     if (!navigator.geolocation) return fail('เบราว์เซอร์นี้ใช้ตำแหน่งไม่ได้ กรุณาเปิดด้วย Chrome หรือ Safari');
     locate(function (p) {
       data.lat = p.coords.latitude;
